@@ -256,26 +256,40 @@ const isStudyDay=day=>plan.days.includes(weekday(day))
 const left=list=>list.reduce((n,w)=>n+remaining(w),0)
 const learnedBetween=(a,b,list=ids)=>list.reduce((n,w)=>n+sum(steps(w).filter((_,i)=>{const day=plan.log[stepKey(w,i)];return day>=a&&day<=b})),0)
 const daysFrom=(a,b)=>Array.from({length:Math.max(0,daysBetween(a,b)+1)},(_,i)=>addDays(a,i))
-// Your real pace at the end of `day`: minutes done in the last 28 days, and the study days in them.
-// One good or bad first day must not decide the date, so your plan fills the days before you began, up to 14 days in all.
-// After 14 days with nothing done, the old pace says little, so you begin again.
+// Your pace in minutes per study day, as it stood at the end of `day`. It is an average in which newer days count more:
+// a day loses half its weight in 30 study days. Your plan starts as 8 days of evidence and fades in the same way.
+// On simulated learners, these numbers were among the most accurate of the ones compared. Work on a free day joins the study day before it.
+// After 20 empty study days in a row, more empty days change nothing, so a long break does not erase your pace.
 function paceAsOf(day){
- let began=addDays(day,1),last=''
- for(const d of Object.values(plan.log).sort())if(d<=day){if(!last||daysBetween(last,d)>14)began=d;last=d}
- if(!last||daysBetween(last,day)>=14)began=addDays(day,1)
- const from=[began,addDays(day,-27)].sort()[1],planned=daysFrom(addDays(day,-13),addDays(began,-1)).filter(isStudyDay).length
- return {learned:learnedBetween(from,day)+planned*plan.minutes,days:planned+daysFrom(from,day).filter(isStudyDay).length,began}
+ const done={},first=Object.values(plan.log).sort()[0]||'9999',fade=.5**(1/30)
+ for(const w of ids)steps(w).forEach((s,i)=>{const d=plan.log[stepKey(w,i)];if(d)done[d]=(done[d]||0)+s.min})
+ let total=0,squares=0,weight=0,now=1,min=0,empty=0
+ for(let d=day;d>=first&&now>.001;d=addDays(d,-1)){
+  min+=done[d]||0
+  if(!isStudyDay(d))continue
+  empty=min?0:empty+1
+  if(empty<=20){total+=now*min;squares+=now*min*min;weight+=now;now*=fade}
+  min=0
+ }
+ const prior=8*now
+ total+=prior*plan.minutes;squares+=prior*2*plan.minutes**2;weight+=prior
+ const pace=total/weight
+ return {pace,weight,planShare:prior/weight,spread:Math.max(0,squares/weight/pace**2-1)}
 }
-// The finish date for these lessons, as it stood at the end of `day`. Only study days count, so a free day does not move it.
-function finishAsOf(list,day){
- const {learned,days}=paceAsOf(day),need=left(list)+learnedBetween(addDays(day,1),'9999',list)
- // A new version can drop a step that you logged. If that leaves no minutes, use the plan.
- let n=Math.ceil(need*days/(learned||plan.minutes*days)),end=day
+function studyDaysAfter(day,n){
  const weeks=Math.max(0,Math.floor((n-1)/plan.days.length))
- end=addDays(end,weeks*7);n-=weeks*plan.days.length
+ let end=addDays(day,weeks*7);n-=weeks*plan.days.length
  while(n>0){end=addDays(end,1);n-=isStudyDay(end)}
  return end
 }
+// The finish date for these lessons, as it stood at the end of `day`. Only study days count, so a free day does not move it.
+// soon and late: about 8 in 10 simulated learners finished between them. 0.2 allows for a pace that changes later.
+function forecast(list,day){
+ const {pace,weight,spread}=paceAsOf(day),n=(left(list)+learnedBetween(addDays(day,1),'9999',list))/pace
+ const wide=Math.exp(1.28*Math.sqrt(spread*(1/Math.max(1,n)+1/weight)+.2**2))
+ return {finish:studyDaysAfter(day,Math.ceil(n)),soon:studyDaysAfter(day,Math.ceil(n/wide)),late:studyDaysAfter(day,Math.ceil(n*wide))}
+}
+const finishAsOf=(list,day)=>forecast(list,day).finish
 // Today is not over, so it counts only when it brings the date closer.
 const paceDay=(list,today)=>finishAsOf(list,today)<=finishAsOf(list,addDays(today,-1))?today:addDays(today,-1)
 const finishDay=(list,today)=>finishAsOf(list,paceDay(list,today))
@@ -348,7 +362,7 @@ const bar=(n,max,name)=>`<progress aria-label="${name}" value="${Math.min(n,max)
 function planResult(){
  const today=iso(new Date()),need=left(ids)
  if(!need)return '<div class=todo><p>You learned all '+lessons.length+' lessons.</p></div>'
- const pace=paceAsOf(paceDay(ids,today)),real=pace.began<=today&&learnedBetween(pace.began,today)>0,finish=finishDay(ids,today),monday=addDays(today,-(weekday(today)+6)%7),week=learnedBetween(monday,today),weekGoal=plan.minutes*plan.days.length
+ const from=paceDay(ids,today),{pace,planShare}=paceAsOf(from),{finish,soon,late:latest}=forecast(ids,from),real=Object.keys(plan.log).length>0,monday=addDays(today,-(weekday(today)+6)%7),week=learnedBetween(monday,today),weekGoal=plan.minutes*plan.days.length
  let goal=`<strong>Not set</strong><button class=smallbtn onclick="setPlan({goal:'${finish}'})">Use ${nice(finish)}</button>`
  if(plan.goal){
   const each=neededMinutes(need,today),late=daysBetween(plan.goal,finish)
@@ -356,12 +370,11 @@ function planResult(){
    :`<small class="${late>0?'late':''}">${late>0?plural(late,'day')+' late at this pace.':late?'On track, with '+plural(-late,'day')+' to spare.':'On track.'} You need ${formatTime(each)} per study day.</small>`+(late>0&&each>plan.minutes?`<button class=smallbtn onclick="setPlan({minutes:${each}})">Use ${each} min</button>`:''))
  }
  const yesterday=addDays(today,-1),now=daysBetween(finishAsOf(ids,yesterday),finish),before=daysBetween(finishAsOf(ids,addDays(today,-2)),finishAsOf(ids,yesterday))
- const notes=!Object.keys(plan.log).length?['This date follows your plan. It will follow your real days as soon as you finish a step.']
-  :!real?['Nothing finished in the last 14 days. This date assumes you start your plan again today.']
-  :[now?'Today moved your finish date '+movedText(now)+'.':before?'Yesterday moved your finish date '+movedText(before)+'.':'',daysBetween(pace.began,today)<14?'You have less than two weeks of real days, so your plan fills the rest.':'']
- return `<div class=summary><div><span class=over>You finish on</span><strong>${nice(finish)}</strong><small>${real?'You average '+formatTime(Math.max(1,Math.round(pace.learned/pace.days)))+' per study day':formatTime(plan.minutes)+' on '+plural(plan.days.length,'day')+' a week'}. ${formatTime(need)} left.</small></div>
+ const notes=!real?['This date follows your plan. It will follow your real days as soon as you finish a step.']
+  :[now?'Today moved your finish date '+movedText(now)+'.':before?'Yesterday moved your finish date '+movedText(before)+'.':'',planShare>.25?'You have few real days, so your plan still counts for '+Math.round(planShare*100)+'% of your pace.':'','Newer days count more than older ones.']
+ return `<div class=summary><div><span class=over>You finish on</span><strong>${nice(finish)}</strong><small>${real?'Likely between '+nice(soon)+' and '+nice(latest)+'. Your pace is '+formatTime(Math.max(1,Math.round(pace)))+' per study day':formatTime(plan.minutes)+' on '+plural(plan.days.length,'day')+' a week'}. ${formatTime(need)} left.</small></div>
  <div><span class=over>Goal</span>${goal}</div>
- <div><span class=over>This week</span><strong>${formatTime(week)} of ${formatTime(weekGoal)}</strong>${bar(week,weekGoal,'This week')}</div></div>${notes.some(Boolean)?'<div class=todo><small>'+notes.filter(Boolean).join(' ')+'</small></div>':''}`
+ <div><span class=over>This week</span><strong>${formatTime(week)} of ${formatTime(weekGoal)}</strong>${bar(week,weekGoal,'This week')}</div></div><div class=todo><small>${notes.filter(Boolean).join(' ')}</small></div>`
 }
 const nextIn=w=>steps(w).findIndex((_,i)=>!ticked(w,i))
 function nextStep(){
