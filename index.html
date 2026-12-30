@@ -327,13 +327,13 @@ function load(){
   if(Array.isArray(previous))learn(previous)
   plan={...plan,...JSON.parse(localStorage.getItem(key+'-plan')||'{}')}
  }catch{canSave=false}
+ // Lessons once ended with a question step. A lesson that missed only that step is finished now.
+ for(const w of ids)if(!done.has(w)&&allTicked(w))finishLesson(w)
 }
-load()
 const progressIds=()=>[...done].map(i=>stable[i])
 function store(){
  try{localStorage.setItem(key,JSON.stringify(progressIds()));localStorage.setItem(key+'-plan',JSON.stringify(plan));canSave=true}catch{canSave=false}
 }
-if(canSave)store()
 function saveOfflineCopy(){
  const copy=document.documentElement.cloneNode(true)
  for(const s of ['main','nav','dialog'])copy.querySelector(s).replaceChildren()
@@ -365,11 +365,11 @@ function steps(w){
  return [{kind:'idea',name:'Read the main idea',min:Math.ceil(l.idea.split(' ').length/100)},
   {kind:'watch',name:'Watch the video ('+clock(seconds)+')',min:Math.round(seconds/60)},
   ...(l.must?[{kind:'read',name:'Read one short section',min:l.read}]:[]),
-  ...(l.do?[{kind:'do',name:'Write the code',min:l.do.min}]:[]),
-  {kind:'check',name:'Answer one question',min:2}].map(s=>({...s,min:paced(s.min)}))
+  ...(l.do?[{kind:'do',name:'Write the code',min:l.do.min}]:[])].map(s=>({...s,min:paced(s.min)}))
 }
 const stepKey=(w,i)=>stable[w]+':'+steps(w)[i].kind
 const ticked=(w,i)=>done.has(w)||stepKey(w,i) in plan.log
+const allTicked=w=>steps(w).every((_,i)=>stepKey(w,i) in plan.log)
 const sum=list=>list.reduce((n,s)=>n+s.min,0)
 const minutes=w=>sum(steps(w))
 const remaining=w=>sum(steps(w).filter((_,i)=>!ticked(w,i)))
@@ -428,7 +428,7 @@ function history(today){
  const first=Object.values(plan.log).sort()[0]
  return daysFrom(addDays(today,-13),today).map(day=>{
   const finish=day===today?finishDay(ids,today):finishAsOf(ids,day)
-  return {day,min:learnedBetween(day,day),steps:Object.values(plan.log).filter(d=>d===day).length,begun:first<=day,finish,moved:daysBetween(finishAsOf(ids,addDays(day,-1)),finish)}
+  return {day,min:learnedBetween(day,day),steps:Object.entries(plan.log).filter(([k,d])=>d===day&&!k.endsWith(':check')).length,begun:first<=day,finish,moved:daysBetween(finishAsOf(ids,addDays(day,-1)),finish)}
  })
 }
 const movedText=n=>plural(Math.abs(n),'day')+(n<0?' earlier':' later')
@@ -546,11 +546,10 @@ const link=(url,t,cls='')=>'<a class="'+cls+'" href="'+url+'" target=_blank rel=
 const lines=text=>'<ul>'+text.split(/(?<=[^.\s][.?!])\s+(?=[A-Za-z_])/).map(t=>'<li>'+t+'</li>').join('')+'</ul>'
 const codeBox=text=>'<pre class=studycode tabindex=0>'+text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre>'
 function stepBody(w,step){
- const {idea,focus,video:v,check,reading,do:task}=lessons[w]
+ const {idea,focus,video:v,reading,do:task}=lessons[w]
  if(step.kind==='idea')return lines(idea)
  if(step.kind==='read')return '<p>The video does not cover this part. Read only this:</p>'+link(...reading[0],'smallbtn')
  if(step.kind==='do')return `<p>${task.task}</p>${task.start?'<p>Copy this first:</p>'+codeBox(task.start):''}${task.out?'<p>Your program must show:</p>'+codeBox(task.out):''}<details><summary>Show one solution</summary><p>Try for ten minutes first. Your code can look different and still be right.</p>${codeBox(task.code)}</details>`
- if(step.kind==='check')return `<p>${check[0]}</p><p><small>Say your answer aloud first. A wrong answer also helps you learn.</small></p><details><summary>Show the answer</summary><p>${check[1]}</p></details>`
  const pauses=v.parts.slice(0,-1).map(([,to])=>clock(to))
  return `<p><b>${v.title}</b><small>${v.by}</small></p>${focus?'<p>'+focus+'</p>':''}${v.clip?'<p>Watch only '+v.clip+'.</p>':''}${link(video(w,v.parts[0][0]),icon('yt','big')+'Watch on YouTube','smallbtn')}${pauses.length?'<p><small>Good places to pause: '+pauses.join(', ')+'.</small></p>':''}`
 }
@@ -570,12 +569,13 @@ function show(w,at,saved){
  if(head)head.parentElement.scrollIntoView({block:'nearest'})
  ;(head||modal.querySelector('h2')).focus({preventScroll:true})
 }
+function finishLesson(w){done.add(w);plan.review[stable[w]]={stage:0,due:addDays(iso(new Date()),gaps[0])}}
 function tick(w,i){
  const key=stepKey(w,i),undo=key in plan.log // Decide from what this page shows, before load().
  load()
  if(undo){delete plan.log[key];done.delete(w);delete plan.review[stable[w]]}
  else plan.log[key]??=iso(new Date())
- if(nextIn(w)<0&&!done.has(w)){done.add(w);plan.review[stable[w]]={stage:0,due:addDays(iso(new Date()),gaps[0])}}
+ if(allTicked(w)&&!done.has(w))finishLesson(w)
  store();render();show(w,undo?i:undefined,!undo)
 }
 function known(w){load();done.add(w);store();render();show(w)}
@@ -585,7 +585,7 @@ function skipBasics(){
 }
 function again(w){
  // Without a review entry, you skipped the lesson with "I already know this lesson". Keep its ticked steps.
- if(plan.review[stable[w]]){
+ if(plan.review[stable[w]]||allTicked(w)){
   if(!confirm('Start this lesson again? This clears its ticked steps.'))return
   load()
   delete plan.review[stable[w]]
@@ -616,8 +616,6 @@ function refresh(){
  const state=()=>JSON.stringify([progressIds(),plan]),before=state()
  load()
  if(state()===before)return
- // One save is two writes. With only the first, a lesson can have every step ticked and not be done. The next event brings the rest.
- if(ids.some(w=>!done.has(w)&&nextIn(w)<0))return
  render()
  if(modal.open)show(...shown)
 }
@@ -625,6 +623,8 @@ addEventListener('storage',refresh)
 // A page that stays open overnight must show the new day.
 let shownDay=iso(new Date())
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();const day=iso(new Date());if(!document.hidden&&day!==shownDay){shownDay=day;render()}})
+load()
+if(canSave)store()
 render()
 const target=location.hash.slice(1)
 const entry=target?stable.indexOf(target):stable.indexOf(param>0?param-1:-2)
