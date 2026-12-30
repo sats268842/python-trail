@@ -290,7 +290,7 @@ function studyDaysAfter(day,n){
  return end
 }
 // The finish date for these lessons, as it stood at the end of `day`. Only study days count, so a free day does not move it.
-// soon and late: about 8 in 10 simulated learners finished between them. 0.2 allows for a pace that changes later.
+// soon and late: about 7 in 10 simulated learners finished between them, fewer if they lost pace or took long breaks. 0.2 allows for a pace that changes later.
 function forecast(list,day){
  const {pace,weight,spread}=paceAsOf(day),n=(left(list)+learnedBetween(addDays(day,1),'9999',list))/pace
  const wide=Math.exp(1.28*Math.sqrt(spread*(1/Math.max(1,n)+1/weight)+.2**2))
