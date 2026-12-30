@@ -189,21 +189,28 @@ function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
 const embeddedProgress = { "version": "original", "completed": [] } // offline snapshot
 const pages=['Roadmap','Videos','Books'],key='python-trail-offline-'+embeddedProgress.version
 const ids=lessons.map((_,i)=>i),stable=lessons.map(l=>l.id)
-let canSave=true, completedIds=embeddedProgress.completed
+let canSave=true
 // days: 0 is Sunday. speed: your time for one minute of material, 1 is real time. log: 'lesson id:step kind' -> the date you did it.
 // review: lesson id -> when to ask its question again.
 let plan={minutes:25,speed:1,days:[1,2,3,4,5],goal:'',log:{},review:{},...embeddedProgress.plan}
-try{
- const previous=JSON.parse(localStorage.getItem(key)||'null')
- if(Array.isArray(previous))completedIds=previous
- plan={...plan,...JSON.parse(localStorage.getItem(key+'-plan')||'{}')}
- localStorage.setItem(key,JSON.stringify(completedIds))
-}catch{canSave=false}
-const done=new Set(ids.filter(i=>completedIds.includes(stable[i])))
+const done=new Set()
+const learn=saved=>{done.clear();ids.forEach(i=>{if(saved.includes(stable[i]))done.add(i)})}
+learn(embeddedProgress.completed)
+// Another tab can save too. Call this before each change, so that store() does not write old progress over new.
+function load(){
+ if(!canSave)return // This page holds the only copy of its progress.
+ try{
+  const previous=JSON.parse(localStorage.getItem(key)||'null')
+  if(Array.isArray(previous))learn(previous)
+  plan={...plan,...JSON.parse(localStorage.getItem(key+'-plan')||'{}')}
+ }catch{canSave=false}
+}
+load()
 const progressIds=()=>[...done].map(i=>stable[i])
 function store(){
  try{localStorage.setItem(key,JSON.stringify(progressIds()));localStorage.setItem(key+'-plan',JSON.stringify(plan));canSave=true}catch{canSave=false}
 }
+if(canSave)store()
 function saveOfflineCopy(){
  const copy=document.documentElement.cloneNode(true)
  for(const s of ['main','nav','dialog'])copy.querySelector(s).replaceChildren()
@@ -340,6 +347,7 @@ function todayList(today){
 }
 function changePlan(){
  const typed=Math.round(Number($('#planMinutes').value)),goal=$('#planGoal').value,days=[...document.querySelectorAll('.days input:checked')].map(x=>+x.value)
+ load()
  plan.minutes=Math.min(600,Math.max(5,typed||25))
  if(days.length)plan.days=days
  plan.speed=Number($('#planSpeed').value)
@@ -347,7 +355,7 @@ function changePlan(){
  plan.goal=goal.length===10&&goal>='2020'&&goal<'2100'?goal:''
  store();$('#nextStep').innerHTML=nextStep();$('#planResult').innerHTML=planResult();$('#planDays').innerHTML=planDays();$('#roadProgress').innerHTML=roadProgress();$('#phaseList').innerHTML=phases.map(phase).join('')
 }
-function setPlan(change){Object.assign(plan,change);store();render();$('.plan h2').focus()}
+function setPlan(change){load();Object.assign(plan,change);store();render();$('.plan h2').focus()}
 let planOpen=false
 function planPanel(){
  const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
@@ -395,7 +403,11 @@ function recall(){
  return `<section class="panel recall"><span class=over>Do you remember? · 1 min</span><p>${question}</p><details><summary>Show the answer</summary><p>${answer}</p><div class=actions><button class=smallbtn onclick="recalled(${w},true)">I remembered</button><button class=smallbtn onclick="recalled(${w},false)">Ask me again</button><button class=link onclick="show(${w})">Open lesson ${w+1}</button></div></details></section>`
 }
 function recalled(w,ok){
- const today=iso(new Date()),stage=ok?Math.min(plan.review[stable[w]].stage+1,gaps.length-1):0
+ load()
+ const today=iso(new Date())
+ // Another tab may have answered this question or restarted the lesson.
+ if(!(plan.review[stable[w]]?.due<=today)){render();return focusNext()}
+ const stage=ok?Math.min(plan.review[stable[w]].stage+1,gaps.length-1):0
  plan.review[stable[w]]={stage,due:addDays(today,gaps[stage]),last:today}
  store();render();focusNext()
 }
@@ -421,7 +433,9 @@ function stepBody(w,step){
  const pauses=v.parts.slice(0,-1).map(([,to])=>clock(to))
  return `<p><b>${v.title}</b><small>${v.by}</small></p>${focus?'<p>'+focus+'</p>':''}${v.clip?'<p>Watch only '+v.clip+'.</p>':''}${link(video(w,v.parts[0][0]),icon('yt')+' Watch on YouTube','btn')}${pauses.length?'<p><small>Good places to pause: '+pauses.join(', ')+'.</small></p>':''}`
 }
+let shown=[]
 function show(w,at,saved){
+ shown=[w,at]
  const l=lessons[w],all=steps(w),fin=done.has(w),open=at??(fin?-1:nextIn(w)),more=l.reading.slice(l.must?1:0)
  modal.innerHTML=`<div class=intro><div class=row><span class=over>Lesson ${w+1} of ${lessons.length} · about ${formatTime(minutes(w))} in ${all.length} steps</span><button class=close aria-label="Close" onclick="modal.close()">×</button></div><h2 tabindex=-1>${l.title}</h2></div>
  ${saved?`<div class=saved role=status>${fin?'Lesson done.':'Saved.'} This is a good place to stop or take a break.</div>`:''}
@@ -436,24 +450,26 @@ function show(w,at,saved){
  ;(head||modal.querySelector('h2')).focus({preventScroll:true})
 }
 function tick(w,i){
- const key=stepKey(w,i),undo=key in plan.log
+ const key=stepKey(w,i),undo=key in plan.log // Decide from what this page shows, before load().
+ load()
  if(undo){delete plan.log[key];done.delete(w);delete plan.review[stable[w]]}
- else plan.log[key]=iso(new Date())
- if(nextIn(w)<0){done.add(w);plan.review[stable[w]]={stage:0,due:addDays(iso(new Date()),gaps[0])}}
+ else plan.log[key]??=iso(new Date())
+ if(nextIn(w)<0&&!done.has(w)){done.add(w);plan.review[stable[w]]={stage:0,due:addDays(iso(new Date()),gaps[0])}}
  store();render();show(w,undo?i:undefined,!undo)
 }
-function known(w){done.add(w);store();render();show(w)}
+function known(w){load();done.add(w);store();render();show(w)}
 function skipBasics(){
  if(!confirm('Skip all '+phases[0].ws.length+' beginner lessons? They count as learned, and you can still open them.'))return
- phases[0].ws.forEach(w=>done.add(w));store();render();focusNext()
+ load();phases[0].ws.forEach(w=>done.add(w));store();render();focusNext()
 }
 function again(w){
  // Without a review entry, you skipped the lesson with "I already know this lesson". Keep its ticked steps.
  if(plan.review[stable[w]]){
   if(!confirm('Start this lesson again? This clears its ticked steps.'))return
+  load()
   delete plan.review[stable[w]]
   steps(w).forEach((_,i)=>delete plan.log[stepKey(w,i)])
- }
+ }else load()
  done.delete(w)
  store();render();show(w)
 }
@@ -480,9 +496,20 @@ if(!page)art()}
 const param=Number(new URLSearchParams(location.search).get('week'))
 modal.onclick=e=>{if(e.target===modal&&!modal.matches(':hover'))modal.close()}
 modal.onclose=()=>{if(document.activeElement===document.body)focusNext()}
+// Show progress that another tab saved.
+function refresh(){
+ const state=()=>JSON.stringify([progressIds(),plan]),before=state()
+ load()
+ if(state()===before)return
+ // One save is two writes. With only the first, a lesson can have every step ticked and not be done. The next event brings the rest.
+ if(ids.some(w=>!done.has(w)&&nextIn(w)<0))return
+ render()
+ if(modal.open)show(...shown)
+}
+addEventListener('storage',refresh)
 // A page that stays open overnight must show the new day.
 let shownDay=iso(new Date())
-document.addEventListener('visibilitychange',()=>{const day=iso(new Date());if(!document.hidden&&day!==shownDay){shownDay=day;render()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();const day=iso(new Date());if(!document.hidden&&day!==shownDay){shownDay=day;render()}})
 render()
 const target=location.hash.slice(1)
 const entry=target?stable.indexOf(target):stable.indexOf(param>0?param-1:-2)
