@@ -36,9 +36,11 @@ dialog h3{margin-bottom:6px}.review{padding:17px;background:#f6f5ff;border-radiu
 @media(max-width:650px){.summary{grid-template-columns:1fr}.weekrow .count{white-space:normal}}
 .plan h2{font-size:21px;padding:20px 26px 0}.planset{display:flex;flex-wrap:wrap;gap:16px 30px;padding:14px 26px 20px;align-items:end}.planset fieldset{border:0;margin:0;padding:0}.planset legend,.planset label.f{font-size:14px;color:#565a73;padding:0}.planset label.f input{display:block;margin-top:5px;padding:8px 10px;border:1px solid #ccd;border-radius:9px;background:white}#planMinutes{width:96px}.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.days label{display:flex;align-items:center;gap:5px;padding:8px 9px;border:1px solid #ccd;border-radius:9px;font-size:14px;cursor:pointer}.days input{accent-color:#096c68;margin:0}.days label:has(:checked){background:#e3f4ee;border-color:#108679}
 .plan .summary{display:grid;grid-template-columns:repeat(3,1fr);align-items:start;border-top:1px solid #e3e8ed}.plan .summary strong{display:block}.plan .summary .smallbtn{margin-top:9px}.plan .todo{padding:4px 26px 16px}.plan .summary{padding-inline:26px}.plan .late{color:#a33a12}.plan h2{padding-bottom:16px}.plan details{padding:14px 26px;border-top:1px solid #e3e8ed}.plan summary,.next summary,.extra summary{cursor:pointer;color:#066e66;font-weight:600}.plan details .planset{padding:14px 0 4px}.planset select{display:block;margin-top:5px;padding:9px 10px;border:1px solid #ccd;border-radius:9px;background:white}
+.today{margin-top:20px}.today h3{margin:0}.today>small{margin:4px 0 12px}.todayrow{width:100%;text-align:left;padding:12px 0;border-top:1px solid #e3e8ed}.todayrow:hover{background:#f5fbf9}.todayrow small{display:block}.todayrow.ok b,.todayrow.ok .count{color:#087573}.todayrow .count{white-space:nowrap}
+.daily{padding:4px 26px 18px}.daybars{position:relative;display:flex;gap:6px;align-items:flex-end;height:122px;max-width:640px;margin:6px 0 8px}.daybars div{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}.daybars small{margin:0;font-size:12px;line-height:18px}.daybars b{width:100%;max-width:26px;background:#108679;border-radius:4px 4px 0 0}.daybars span{height:20px;font-size:12px;line-height:20px;color:#565a73;border-top:1px solid #ccd;width:100%;text-align:center}.planline{position:absolute;left:0;right:0;border-top:2px dashed #a86a00}.plan table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}.plan th{text-align:left;font-size:14px;color:#565a73}.plan th,.plan td{padding:8px 8px 8px 0;border-bottom:1px solid #e3e8ed;vertical-align:top}.plan td small{margin:0}
 .lead{max-width:430px;margin:0 0 18px;color:#d9ece9;font-size:17px}.next .link{display:block;margin:0 0 14px}.next{padding:24px 26px;border:2px solid #108679}.next h2{font-size:24px;margin:4px 0}.next .btn{margin:16px 0 18px;font-size:17px;padding:14px 26px}.next details{margin-top:14px}.next ul{margin:8px 0 0;padding-left:20px}.recall{padding:20px 26px}.recall p{font-size:17px;margin:8px 0}.recall .actions{margin-top:12px}
 .step{border-top:1px solid #e3e8ed}.stephead{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:13px 24px}.stephead:hover{background:#f5fbf9}.stephead .dot{width:24px;height:24px;border-radius:50%;border:2px solid #aab;display:grid;place-items:center;font-size:13px;flex:none}.stephead.ok .dot{background:#086d66;border-color:#086d66;color:white}.stephead small{margin:0 0 0 auto;white-space:nowrap}.stephead[aria-expanded=true]{font-weight:700}.stepbody{padding:2px 24px 22px 60px;font-size:18px;line-height:1.65}.stepbody p{margin:6px 0 12px}.stepbody ul{margin:0 0 16px;padding:0;list-style:none}.stepbody li{padding:7px 0 7px 14px;border-left:3px solid #bfe3da;margin-bottom:8px}.stepbody .actions{margin-top:18px}.saved{background:#e3f4ee;color:#075d57;padding:12px 24px;font-weight:600}.extra{padding:16px 24px;border-top:1px solid #e3e8ed}.extra a{display:block;color:#075e5a;font-weight:600;padding:5px 0}h2:focus,b:focus{outline:none}@media(max-width:480px){.stepbody{padding-left:20px;padding-right:20px}.stephead{padding-inline:16px}.next,.recall{padding:18px 16px}.plan details{padding-inline:16px}}
-@media(max-width:970px){.plan .summary{grid-template-columns:1fr 1fr}}@media(max-width:480px){.plan .summary{grid-template-columns:1fr}.plan h2,.planset,.plan .summary,.plan .todo{padding-inline:16px}}
+@media(max-width:970px){.plan .summary{grid-template-columns:1fr 1fr}}@media(max-width:480px){.plan .summary{grid-template-columns:1fr}.plan h2,.planset,.plan .summary,.plan .todo,.daily{padding-inline:16px}}
 </style><script>
 // One object per lesson. The id keeps saved progress valid when the order changes.
 // video.parts: [start, end] in seconds. The end of each part is a good place to pause. read: minutes for the first reading link.
@@ -259,13 +261,45 @@ const nice=day=>{const [y,m,d]=day.split('-').map(Number);return new Date(y,m-1,
 const plural=(n,word)=>n+' '+word+(n===1?'':'s')
 const isStudyDay=day=>plan.days.includes(weekday(day))
 const left=list=>list.reduce((n,w)=>n+remaining(w),0)
-const learnedBetween=(a,b)=>ids.reduce((n,w)=>n+sum(steps(w).filter((_,i)=>{const day=plan.log[stepKey(w,i)];return day>=a&&day<=b})),0)
-// The day on which `need` more minutes are finished at the planned pace.
-function finishDay(need,today){
- let day=today,left=need-(isStudyDay(today)?Math.max(0,plan.minutes-learnedBetween(today,today)):0)
- while(left>0){day=addDays(day,1);if(isStudyDay(day))left-=plan.minutes}
- return day
+const learnedBetween=(a,b,list=ids)=>list.reduce((n,w)=>n+sum(steps(w).filter((_,i)=>{const day=plan.log[stepKey(w,i)];return day>=a&&day<=b})),0)
+const daysFrom=(a,b)=>Array.from({length:Math.max(0,daysBetween(a,b)+1)},(_,i)=>addDays(a,i))
+// Your pace in minutes per study day, as it stood at the end of `day`. It is an average in which newer days count more:
+// a day loses half its weight in 30 study days. Your plan starts as 8 days of evidence and fades in the same way.
+// On simulated learners, these numbers were among the most accurate of the ones compared. Work on a free day joins the study day before it.
+// After 20 empty study days in a row, more empty days change nothing, so a long break does not erase your pace.
+function paceAsOf(day){
+ const done={},first=Object.values(plan.log).sort()[0]||'9999',fade=.5**(1/30)
+ for(const w of ids)steps(w).forEach((s,i)=>{const d=plan.log[stepKey(w,i)];if(d)done[d]=(done[d]||0)+s.min})
+ let total=0,squares=0,weight=0,now=1,min=0,empty=0
+ for(let d=day;d>=first&&now>.001;d=addDays(d,-1)){
+  min+=done[d]||0
+  if(!isStudyDay(d))continue
+  empty=min?0:empty+1
+  if(empty<=20){total+=now*min;squares+=now*min*min;weight+=now;now*=fade}
+  min=0
+ }
+ const prior=8*now
+ total+=prior*plan.minutes;squares+=prior*2*plan.minutes**2;weight+=prior
+ const pace=total/weight
+ return {pace,weight,planShare:prior/weight,spread:Math.max(0,squares/weight/pace**2-1)}
 }
+function studyDaysAfter(day,n){
+ const weeks=Math.max(0,Math.floor((n-1)/plan.days.length))
+ let end=addDays(day,weeks*7);n-=weeks*plan.days.length
+ while(n>0){end=addDays(end,1);n-=isStudyDay(end)}
+ return end
+}
+// The finish date for these lessons, as it stood at the end of `day`. Only study days count, so a free day does not move it.
+// soon and late: about 7 in 10 simulated learners finished between them, fewer if they lost pace or took long breaks. 0.2 allows for a pace that changes later.
+function forecast(list,day){
+ const {pace,weight,spread}=paceAsOf(day),n=(left(list)+learnedBetween(addDays(day,1),'9999',list))/pace
+ const wide=Math.exp(1.28*Math.sqrt(spread*(1/Math.max(1,n)+1/weight)+.2**2))
+ return {finish:studyDaysAfter(day,Math.ceil(n)),soon:studyDaysAfter(day,Math.ceil(n/wide)),late:studyDaysAfter(day,Math.ceil(n*wide))}
+}
+const finishAsOf=(list,day)=>forecast(list,day).finish
+// Today is not over, so it counts only when it brings the date closer.
+const paceDay=(list,today)=>finishAsOf(list,today)<=finishAsOf(list,addDays(today,-1))?today:addDays(today,-1)
+const finishDay=(list,today)=>finishAsOf(list,paceDay(list,today))
 // Minutes per study day that finish `need` by the goal, or 0 if no study day is left.
 function neededMinutes(need,today){
  let count=0
@@ -274,12 +308,42 @@ function neededMinutes(need,today){
  const already=isStudyDay(today)?learnedBetween(today,today):0,each=Math.ceil((need+already)/count)
  return already>each&&count>1?Math.ceil(need/(count-1)):each
 }
-// Your real speed over the last 28 days. It needs one week of history.
-function realFinish(need,today){
- const first=Object.values(plan.log).sort()[0],days=first?Math.min(28,daysBetween(first,today)+1):0
- if(days<7)return ''
- const learned=learnedBetween(addDays(today,1-days),today)
- return learned?'At your real speed ('+formatTime(Math.round(learned/days*7))+' a week), you finish on '+nice(addDays(today,Math.ceil(need*days/learned)))+'.':''
+// The last 14 days, oldest first: what you did and how each day moved the finish date.
+function history(today){
+ const first=Object.values(plan.log).sort()[0]
+ return daysFrom(addDays(today,-13),today).map(day=>{
+  const finish=day===today?finishDay(ids,today):finishAsOf(ids,day)
+  return {day,min:learnedBetween(day,day),steps:Object.values(plan.log).filter(d=>d===day).length,begun:first<=day,finish,moved:daysBetween(finishAsOf(ids,addDays(day,-1)),finish)}
+ })
+}
+const movedText=n=>plural(Math.abs(n),'day')+(n<0?' earlier':' later')
+let daysOpen=false
+function planDays(){
+ const today=iso(new Date()),rows=history(today),top=Math.max(plan.minutes,...rows.map(r=>r.min)),name=r=>new Date(r.day+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})
+ if(!left(ids)||!rows.some(r=>r.min))return ''
+ return `<div class=daily><span class=over>Your last 14 days</span>
+ <div class=daybars role=img aria-label="Minutes per day: ${rows.map(r=>name(r)+' '+r.min).join(', ')}. Your plan is ${plan.minutes}."><i class=planline style="bottom:${20+plan.minutes/top*80}px"></i>${rows.map(r=>`<div title="${name(r)}: ${r.min} min"><small>${r.min||''}</small><b style="height:${r.min?Math.max(3,r.min/top*80):0}px"></b><span>${name(r)[0]}</span></div>`).join('')}</div>
+ <small>The dashed line is your plan, ${plan.minutes} min per study day.</small></div>
+ <details ${daysOpen?'open':''} ontoggle="daysOpen=this.open"><summary>See what each day did to your date</summary><table><thead><tr><th>Day</th><th>You did</th><th>Finish date</th></tr></thead><tbody>${rows.filter(r=>r.begun).reverse().map(r=>`<tr><td>${name(r)}</td><td>${r.min?plural(r.steps,'step')+', '+r.min+' min':isStudyDay(r.day)?r.day===today?'Nothing yet':'Nothing':'Free day'}</td><td>${nice(r.finish)}${r.moved?`<small class="${r.moved>0?'late':''}">${movedText(r.moved)}</small>`:''}</td></tr>`).join('')}</tbody></table></details>`
+}
+// Minutes to do today: your plan, or more when the goal date needs it. A goal that is too soon is reported in the plan panel.
+function todayTarget(today){
+ const each=plan.goal?neededMinutes(left(ids),today):0
+ return each>600?plan.minutes:Math.max(plan.minutes,each)
+}
+// The lessons for today, with the steps already done today and the next steps that fill the target.
+function todayLessons(today){
+ const all=ids.flatMap(w=>steps(w).map((s,i)=>({...s,w,ticked:ticked(w,i),today:plan.log[stepKey(w,i)]===today})))
+ let missing=todayTarget(today)-sum(all.filter(s=>s.today))
+ const started=w=>remaining(w)<minutes(w),open=ids.filter(w=>!done.has(w)),queue=new Set()
+ for(const w of [...open.filter(started),...open.filter(w=>!started(w))])for(const s of all.filter(s=>s.w===w&&!s.ticked))if(missing>0){queue.add(s);missing-=s.min}
+ return ids.map(w=>({w,todo:all.filter(s=>s.w===w&&(s.today||queue.has(s)))})).filter(x=>x.todo.length)
+}
+function todayList(today){
+ const goal=plan.goal&&todayTarget(today)>plan.minutes?' to finish by '+nice(plan.goal):''
+ return `<div class=today><h3>Today's lessons</h3><small>${todayTarget(today)} min${goal||', as in your plan'}.</small>${todayLessons(today).map(({w,todo})=>{
+  const ok=todo.every(s=>s.ticked),count=steps(w).length
+  return `<button class="row todayrow ${ok?'ok':''}" onclick="show(${w})"><span><b>${ok?'✓ ':''}${lessons[w].title}</b><small>Lesson ${w+1} · ${todo.length===count?'All '+count+' steps':todo.length+' of '+count+' steps'} · ${sum(todo)} min</small></span><span class=count>${ok?'Done':todo.filter(s=>s.ticked).length+' / '+todo.length}</span></button>`}).join('')}</div>`
 }
 function changePlan(){
  const typed=Math.round(Number($('#planMinutes').value)),goal=$('#planGoal').value,days=[...document.querySelectorAll('.days input:checked')].map(x=>+x.value)
@@ -289,13 +353,13 @@ function changePlan(){
  plan.speed=Number($('#planSpeed').value)
  // While you type a year, the browser reports dates such as 0002 or 12027.
  plan.goal=goal.length===10&&goal>='2020'&&goal<'2100'?goal:''
- store();$('#nextStep').innerHTML=nextStep();$('#planResult').innerHTML=planResult();$('#roadProgress').innerHTML=roadProgress();$('#phaseList').innerHTML=phases.map(phase).join('')
+ store();$('#nextStep').innerHTML=nextStep();$('#planResult').innerHTML=planResult();$('#planDays').innerHTML=planDays();$('#roadProgress').innerHTML=roadProgress();$('#phaseList').innerHTML=phases.map(phase).join('')
 }
 function setPlan(change){load();Object.assign(plan,change);store();render();$('.plan h2').focus()}
 let planOpen=false
 function planPanel(){
  const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
- return `<section class="panel plan"><h2 tabindex=-1>Your study plan</h2><div id=planResult aria-live=polite>${planResult()}</div>
+ return `<section class="panel plan"><h2 tabindex=-1>Your study plan</h2><div id=planResult aria-live=polite>${planResult()}</div><div id=planDays>${planDays()}</div>
  <details ${planOpen?'open':''} ontoggle="planOpen=this.open"><summary>Change my plan</summary><div class=planset>
  <label class=f>Minutes per study day<input id=planMinutes type=number min=5 max=600 step=5 value="${plan.minutes}" oninput="changePlan()" onchange="this.value=plan.minutes"></label>
  <label class=f>My speed<select id=planSpeed onchange="changePlan()">${[[1,'Real time'],[1.5,'With pauses (1.5 times)'],[2,'With repeats (2 times)']].map(([v,t])=>`<option value=${v} ${plan.speed===v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -306,25 +370,27 @@ const bar=(n,max,name)=>`<progress aria-label="${name}" value="${Math.min(n,max)
 function planResult(){
  const today=iso(new Date()),need=left(ids)
  if(!need)return '<div class=todo><p>You learned all '+lessons.length+' lessons.</p></div>'
- const finish=finishDay(need,today),monday=addDays(today,-(weekday(today)+6)%7),week=learnedBetween(monday,today),weekGoal=plan.minutes*plan.days.length
+ const from=paceDay(ids,today),{pace,planShare}=paceAsOf(from),{finish,soon,late:latest}=forecast(ids,from),real=Object.keys(plan.log).length>0,monday=addDays(today,-(weekday(today)+6)%7),week=learnedBetween(monday,today),weekGoal=plan.minutes*plan.days.length
  let goal=`<strong>Not set</strong><button class=smallbtn onclick="setPlan({goal:'${finish}'})">Use ${nice(finish)}</button>`
  if(plan.goal){
   const each=neededMinutes(need,today),late=daysBetween(plan.goal,finish)
   goal=`<strong>${nice(plan.goal)}</strong>`+(!each||each>600?'<small class=late>This date is too soon. Pick a later date.</small>'
-   :`<small class="${late>0?'late':''}">${late>0?plural(late,'day')+' late at this pace.':late?'On track, with '+plural(-late,'day')+' to spare.':'On track.'} You need ${formatTime(each)} per study day.</small>`+(late>0?`<button class=smallbtn onclick="setPlan({minutes:${each}})">Use ${each} min</button>`:''))
+   :`<small class="${late>0?'late':''}">${late>0?plural(late,'day')+' late at this pace.':late?'On track, with '+plural(-late,'day')+' to spare.':'On track.'} You need ${formatTime(each)} per study day.</small>`+(late>0&&each>plan.minutes?`<button class=smallbtn onclick="setPlan({minutes:${each}})">Use ${each} min</button>`:''))
  }
- const real=realFinish(need,today)
- return `<div class=summary><div><span class=over>You finish on</span><strong>${nice(finish)}</strong><small>${formatTime(plan.minutes)} on ${plural(plan.days.length,'day')} a week. ${formatTime(need)} left.</small></div>
+ const yesterday=addDays(today,-1),now=daysBetween(finishAsOf(ids,yesterday),finish),before=daysBetween(finishAsOf(ids,addDays(today,-2)),finishAsOf(ids,yesterday))
+ const notes=!real?['This date follows your plan. It will follow your real days as soon as you finish a step.']
+  :[now?'Today moved your finish date '+movedText(now)+'.':before?'Yesterday moved your finish date '+movedText(before)+'.':'',planShare>.25?'You have few real days, so your plan still counts for '+Math.round(planShare*100)+'% of your pace.':'','Newer days count more than older ones.']
+ return `<div class=summary><div><span class=over>You finish on</span><strong>${nice(finish)}</strong><small>${real?'Likely between '+nice(soon)+' and '+nice(latest)+'. Your pace is '+formatTime(Math.max(1,Math.round(pace)))+' per study day':formatTime(plan.minutes)+' on '+plural(plan.days.length,'day')+' a week'}. ${formatTime(need)} left.</small></div>
  <div><span class=over>Goal</span>${goal}</div>
- <div><span class=over>This week</span><strong>${formatTime(week)} of ${formatTime(weekGoal)}</strong>${bar(week,weekGoal,'This week')}</div></div>${real?'<div class=todo><small>'+real+'</small></div>':''}`
+ <div><span class=over>This week</span><strong>${formatTime(week)} of ${formatTime(weekGoal)}</strong>${bar(week,weekGoal,'This week')}</div></div><div class=todo><small>${notes.filter(Boolean).join(' ')}</small></div>`
 }
 const nextIn=w=>steps(w).findIndex((_,i)=>!ticked(w,i))
 function nextStep(){
  if(!left(ids))return ''
- const w=next(),i=nextIn(w),all=steps(w),today=iso(new Date()),now=learnedBetween(today,today),free=!isStudyDay(today)
- const state=now>=plan.minutes?'You finished today. You can stop here.':free&&!now?'Today is a free day. Study only if you want to.':now+' of '+plan.minutes+' min today'
- return `<span class=over>${now>=plan.minutes||free?'Next time':'Do this now'}</span><h2>${all[i].name}</h2><small>Lesson ${w+1}: ${lessons[w].title}. Step ${i+1} of ${all.length}, about ${all[i].min} min.</small>
- <button class=btn onclick="show(${w})">${icon('play')}Open this step</button>${lessons[w].phase?'':'<button class=link onclick="skipBasics()">I already write Python. Skip this phase</button>'}<small>${state}</small>${bar(now,plan.minutes,'Today')}
+ const w=next(),i=nextIn(w),all=steps(w),today=iso(new Date()),now=learnedBetween(today,today),free=!isStudyDay(today),target=todayTarget(today)
+ const state=now>=target?'You finished today. You can stop here.':free&&!now?'Today is a free day. Study only if you want to.':now+' of '+target+' min today'
+ return `<span class=over>${now>=target||free?'Next time':'Do this now'}</span><h2>${all[i].name}</h2><small>Lesson ${w+1}: ${lessons[w].title}. Step ${i+1} of ${all.length}, about ${all[i].min} min.</small>
+ <button class=btn onclick="show(${w})">${icon('play')}Open this step</button>${lessons[w].phase?'':'<button class=link onclick="skipBasics()">I already write Python. Skip this phase</button>'}<small>${state}</small>${bar(now,target,'Today')}${free?'':todayList(today)}
  <details><summary>If you lose focus</summary><ul><li>Do one step only. Your place is saved after each step.</li><li>Put your phone in another room.</li><li>Turn on subtitles, so that you can read and listen together.</li><li>If your mind drifts, go back 30 seconds. This is normal.</li><li>After each step, stand up for two minutes.</li></ul></details>`
 }
 // Ask each learned lesson's question again after 1, 3, 7, 21 and 60 days. At most three a day.
@@ -411,7 +477,7 @@ function expand(i){opened.has(i)?opened.delete(i):opened.add(i);render()}
 function row(w){return `<button class="row weekrow" onclick="show(${w})"><span><small>Lesson ${w+1} · Est. ${minutes(w)} min</small><b>${lessons[w].title}</b></span><span class=count>${done.has(w)?'✓ Learned':remaining(w)<minutes(w)?steps(w).filter((_,i)=>ticked(w,i)).length+' of '+steps(w).length+' steps':'→'}</span></button>`}
 function phaseEnd(p){
  if(p.ws.every(w=>done.has(w)))return ' · Finished'
- return ' · Done by '+nice(finishDay(left(ids.filter(w=>w<=p.b)),iso(new Date())))
+ return ' · Done by '+nice(finishDay(ids.filter(w=>w<=p.b),iso(new Date())))
 }
 function phase(p){let o=opened.has(p.i);return '<section class=panel><button class="head '+(o?'opened':'')+'" aria-expanded="'+o+'" onclick="expand('+p.i+')"><span class=tile style="background:#dcf3ed;color:#096a64">'+icon(['play','sprout','code','code','layers','box','shield','box','layers','box','shield','brain','layers','shield','medal'][p.i])+'</span><span class=phaseInfo><span class=over>Phase '+(p.i+1)+' · Lessons '+(p.a+1)+'–'+(p.b+1)+'</span><strong>'+p.name+'</strong><small>Est. '+duration(p.ws)+phaseEnd(p)+'</small></span><span class=count>'+p.ws.reduce((n,w)=>n+Number(done.has(w)),0)+' / '+(p.ws.length)+'<span> learned</span></span><span class=chev>'+icon('down')+'</span></button>'+(o?p.ws.map(w=>row(w)).join(''):'')+'</section>'}
 function home(){
