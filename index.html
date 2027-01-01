@@ -34,7 +34,7 @@ main,.bar{width:min(1080px,100% - 40px);margin:auto}
 /* top of the page */
 .bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:20px 0}
 .brand{display:flex;align-items:center;gap:8px;font:800 17px/22px var(--title);letter-spacing:-.02em}
-.brand svg{width:28px;height:28px}
+.brand svg{width:28px;height:28px;border-radius:7px}
 nav{display:flex;gap:2px;padding:3px;background:var(--track);border-radius:99px}
 nav button{position:relative;height:38px;padding:0 16px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted)}
 nav button::after{content:'';position:absolute;inset:-3px 0}
@@ -186,7 +186,7 @@ nav button{padding:0 8px}
 @media(max-width:360px){.trail p{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<header><div class=bar><div class=brand><svg viewBox="0 0 40 40" fill="none"><path d="M2 33 18 5q2-3 4 0l16 28H27L20 20l-3 6h4l4 7H2" fill="#152437"/><path d="M27 7h8m-4-4v8" stroke="#f5b69e" stroke-width="3"/></svg>Python Trail</div><nav></nav></div></header>
+<header><div class=bar><div class=brand><svg aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" fill="#152437"/><path d="M12 53H46C55.5 53 55.5 42.5 46.5 41L25 38C16.5 36.5 16.5 27.5 25 26.5L37 25C46.5 23.8 46 13 36 13H33" fill="none" stroke="#8db9f0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 13C23 9 28 7 33 7 37 7 40 9 43 11L36 17C34 18.5 31 19 29 18.5 25 18 23 16 23 13z" fill="#8db9f0"/><circle cx="31" cy="12" r="2" fill="#152437"/><path d="M23 13.5H17.5" stroke="#f5b69e" stroke-width="3" stroke-linecap="round"/></svg>Python Trail</div><nav></nav></div></header>
 <main><p>Open this HTML file in Safari or another browser with JavaScript enabled to use Python Trail.</p></main><dialog></dialog>
 <script>
 // One object per lesson. The id keeps saved progress valid when the order changes.
