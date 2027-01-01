@@ -734,7 +734,7 @@ function map(){
  <section class="card mapcard"><h2>Draw your map again</h2><p class=todo>At the end of ${year}, draw your map on paper without looking here. Then compare the two.</p>
  ${lit.length?`<p class=note>You can explain ${lit.length} of ${areas.length} areas.</p><ul>${lit.sort((a,b)=>plan.lit[a.id]<plan.lit[b.id]?-1:1).map(a=>`<li>${a.name}, since ${nice(plan.lit[a.id])}</li>`).join('')}</ul>`:'<p class="note todo">No area is lit yet. Open an area, and explain it aloud without notes.</p>'}</section></div>`
 }
-function openMap(){load();plan.mapOpen=true;store();render();$('.area')?.focus()}
+function openMap(id){load();plan.mapOpen=true;store();render();id?area(id):$('.area')?.focus()}
 function area(id){
  reopen=()=>area(id)
  const a=areas.find(a=>a.id===id),{ws,n,lit}=areaState(a),open=mapOpen(),now=open&&plan.area===id&&n<ws.length
@@ -743,7 +743,7 @@ function area(id){
  const button=b=>`<button class=link onclick="area('${b.id}')">${b.name}${plan.lit[b.id]?' (lit)':''}</button>`
  modal.innerHTML=`<div class=sheethead><div><span class=label>${n} of ${plural(ws.length,'lesson')} done</span><h2 tabindex=-1>${a.name}</h2></div><button class=close aria-label="Close" onclick="modal.close()">${icon('x')}</button></div>
  <div class=form><div class=areabody><h2>Can you explain this without notes?</h2><p>${a.explain}</p><div class=actions><button class="${lit?'link':'smallbtn'}" onclick="light('${id}')">${lit?'Make it dark again':'I explained it to someone'}</button></div></div>
- <div class=step><h2>Lessons</h2>${now?'<p class=note>You are learning this area now.</p>':n===ws.length?'':open?`<button class=btn onclick="choose('${id}')">Learn this area next</button>`:'<p class=note>You can choose an area after the first three phases.</p>'}${ws.map(row).join('')}</div>
+ <div class=step><h2>Lessons</h2>${now?'<p class=note>You are learning this area now.</p>':n===ws.length?'':open?`<button class=btn onclick="choose('${id}')">Learn this area next</button>`:`<p class=note>You can choose an area after the first three phases.</p><button class=link onclick="openMap('${id}')">I know this Python already. Open the map</button>`}${ws.map(row).join('')}</div>
  <div class=step><h2>Where to go from here</h2>${ideas.map(r=>`<p>${r.idea}</p>${button(r.to)}`).join('')}${near.filter(b=>!ideas.some(r=>r.to===b)).length?'<p>Also next to this area:</p>'+near.filter(b=>!ideas.some(r=>r.to===b)).map(button).join(' '):''}</div></div>`
  modal.setAttribute('aria-label',a.name)
  if(!modal.open)modal.showModal()
